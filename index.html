@@ -31,6 +31,14 @@ main{max-width:900px;margin:0 auto;padding:18px 16px 80px}
 .scr{display:grid;gap:18px;animation:in .45s ease both}
 @keyframes in{from{opacity:0;transform:translateY(12px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.lb-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.lb-list li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(15,116,134,.07);font-size:16px}
+.lb-list li.me{background:rgba(224,142,0,.18);outline:2px solid #e08e00}
+.lb-list .lb-r{min-width:28px;text-align:center;font-weight:700}
+.lb-list .lb-n{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-list .lb-p{font-weight:700;color:var(--teal,#0f7486);white-space:nowrap}
+.lb-list .lb-empty{justify-content:center;color:#6b8487;background:transparent}
 </style>
 </head>
 <body>
@@ -491,7 +499,9 @@ function welcome(){
    <div class="fact"><small>مدة الرحلة</small><b>قرابة ٤٠ دقيقة</b></div>
   </div>
   <button class="btn" id="b">احجزي تذكرتكِ ←</button>
- </div></section>`;
+ </div>
+ ${LB_HTML}</section>`;
+ loadLB('');
  $('#b').onclick=()=>{sfx.ok();go(1)};
 }
 
@@ -665,7 +675,23 @@ function sendResult(){
  if(S.sent)return;
  const st=STN.find(x=>x.sh===S.pick);
  const body=JSON.stringify({name:S.name,points:S.points,stamps:(S.stamps||[]).length,pick:st?st.t:S.pick,rate:S.rate});
- try{fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body,keepalive:true}).then(()=>{S.sent=true;save()}).catch(()=>{})}catch(e){}
+ try{window.__sendP=fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body,keepalive:true}).then(()=>{S.sent=true;save()}).catch(()=>{})}catch(e){}
+}
+
+/* ---------- leaderboard ---------- */
+const LB_HTML=`<div class="card lb"><h3 style="font-size:19px">🏆 لوحة الصدارة</h3><p class="note" style="font-size:14px;margin-top:4px">أعلى ١٠ معلمات نقاطًا في الورشة</p><ol class="lb-list" id="lbl"><li class="lb-empty">جارٍ التحميل…</li></ol></div>`;
+async function loadLB(me){
+ const el=$('#lbl');if(!el)return;
+ try{
+  if(window.__sendP)await Promise.race([window.__sendP,new Promise(r=>setTimeout(r,4000))]);
+  const r=await fetch(SHEET_URL+'?t='+Date.now());const d=await r.json();
+  if(!$('#lbl'))return;
+  const top=(d&&d.top)||[];
+  if(!top.length){el.innerHTML='<li class="lb-empty">كوني أول من يتصدّر اللوحة!</li>';return}
+  const mine=(me||'').trim().split(/\s+/).slice(0,2).join(' ');
+  const medal=['🥇','🥈','🥉'];
+  el.innerHTML=top.map((x,i)=>`<li class="${mine&&x.name===mine?'me':''}"><span class="lb-r">${medal[i]||toAr(i+1)}</span><span class="lb-n">${esc(x.name)}</span><span class="lb-p">${toAr(x.points)} نقطة</span></li>`).join('');
+ }catch(e){if($('#lbl'))el.innerHTML='<li class="lb-empty">تعذّر تحميل اللوحة الآن.</li>'}
 }
 /* ---------- certificate ---------- */
 let certBlob=null,certJpg='';
@@ -743,6 +769,7 @@ async function certScr(){
  stage.innerHTML=`<section class="scr">
  <div class="card" style="text-align:center"><div class="kicker">مبارك الوصول!</div><h2 style="font-size:clamp(26px,4.5vw,36px);color:var(--teal);margin-top:6px">شهادتكِ جاهزة يا ${esc(S.name.split(' ')[0])}</h2>
  <p class="note" style="font-size:16px">جمعتِ <b>${toAr(S.points)}</b> نقطة و<b>${toAr(S.stamps.length)}</b> أختام في رحلتكِ.</p></div>
+ ${LB_HTML}
  <div class="cert-wrap" id="cw"><div class="loading"><div class="spin"></div><span>جارٍ إصدار شهادتكِ…</span></div></div>
  <div class="row"><button class="btn" id="png" disabled>تحميل الشهادة (صورة)</button><button class="btn ghost" id="pdf" disabled>تحميل PDF</button></div>
  <p class="note" id="dm" style="text-align:center">إن لم يبدأ التحميل على الجوال: اضغطي مطوّلًا على الشهادة واختاري «حفظ الصورة».</p>
@@ -774,6 +801,7 @@ async function certScr(){
  };
  $('#again').onclick=()=>modal('<h3>بدء رحلة جديدة؟</h3><p class="note" style="font-size:15px">سيُمسح الاسم والنقاط من هذا الجهاز لتبدأ معلمة أخرى رحلتها. حمّلي شهادتكِ أولًا.</p>',[['نعم، رحلة جديدة','',()=>{S=fresh();save();go(0)}],['رجوع','ghost',null]]);
  build();
+ loadLB(S.name);
 }
 
 const RM=(location.search.match(/[?&]render=(\d)/)||[])[1];
