@@ -270,7 +270,7 @@ body.rmode .hud,body.rmode footer,body.rmode main{display:none}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
 </style>
-<footer>المدرسة ٤٦ الابتدائية · تنفيذ المعلمة خلود السالمي · إشراف سمية الحارثي</footer>
+<footer>المدرسة ٤٦ الابتدائية · تنفيذ المعلمة خلود السالمي · بإشراف المديرة سمية الحارثي</footer>
 <noscript><p style="text-align:center">يرجى تفعيل JavaScript لتشغيل الورشة.</p></noscript>
 
 <script>
@@ -494,7 +494,7 @@ function welcome(){
   <ul class="stations4" style="margin-top:16px">${STN.map(s=>`<li style="background:${s.c}">${s.sh}</li>`).join('')}<li style="background:#e08e00">تحدي السرعة</li></ul>
   <div class="facts">
    <div class="fact"><small>تنفيذ الورشة</small><b>المعلمة خلود السالمي</b></div>
-   <div class="fact"><small>إشراف</small><b>المشرفة سمية الحارثي</b></div>
+   <div class="fact"><small>بإشراف</small><b>المديرة سمية الحارثي</b></div>
    <div class="fact"><small>محتوى الرحلة</small><b>٤ مقاطع تعليمية و٥ أنشطة</b></div>
    <div class="fact"><small>مدة الرحلة</small><b>قرابة ٤٠ دقيقة</b></div>
   </div>
@@ -736,7 +736,7 @@ async function drawCert(name){
  const col=(cx,lab,val,sub)=>{txt(lab,cx,1160,`500 30px ${RX}`,'#6b8487','center',520);txt(val,cx,1214,`700 38px ${RX}`,'#10292e','center',520);if(sub)txt(sub,cx,1262,`500 28px ${RX}`,'#3d5c60','center',520);else{x.strokeStyle='#9fb6b4';x.lineWidth=2;x.beginPath();x.moveTo(cx-170,1262);x.lineTo(cx+170,1262);x.stroke()}};
  col(W-470,'منفّذة الورشة','المعلمة خلود السالمي');
  col(W/2,'تاريخ الإصدار',hijri(d)||greg(d),hijri(d)?greg(d):'');
- col(470,'المشرفة','سمية الحارثي');
+ col(470,'بإشراف المديرة','سمية الحارثي');
  c.remove();return c;
 }
 function toBlob(c,type,q){return new Promise(r=>{try{c.toBlob(b=>r(b),type,q)}catch(e){r(null)}})}
