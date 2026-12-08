@@ -407,30 +407,13 @@ function stopVid(){if(vt){clearInterval(vt);vt=null}try{window.speechSynthesis&&
 const arVoice=()=>{try{return (speechSynthesis.getVoices()||[]).find(v=>/^ar/i.test(v.lang))||null}catch(e){return null}};
 const fmt=s=>{s=Math.max(0,Math.round(s));return toAr(Math.floor(s/60)+':'+String(s%60).padStart(2,'0'))};
 function player(el,i,onEnd){
- const sc=VID[i];const dur=sc.map(x=>Math.max(7,Math.round(x.cap.length*.085)));const total=dur.reduce((a,b)=>a+b,0);
- let k=0,t=0,playing=false,voice=false,speechDone=true,maxT=S.watched[i]?total:0,ended=false;
- el.innerHTML=`<div class="vid"><div class="vstage"><div id="vsc"></div><button class="vover" id="vov"><span><i><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></i>${S.watched[i]?'إعادة مشاهدة المقطع':'شاهدي المقطع التعليمي'}</span></button></div>
- <div class="vcap" id="vcap" aria-live="polite"></div>
- <div class="vctl"><button class="vbtn" id="vpp" aria-label="تشغيل"></button><div class="vbar" id="vbar" role="slider" aria-label="تقدّم المقطع" aria-valuemin="0" aria-valuemax="100"><b id="vw"></b><i id="vp"></i></div><span class="vtime" id="vtm"></span><button class="vvoice" id="vvo" aria-pressed="false" hidden>صوت الراوية</button></div></div>`;
- const q=s=>$(s,el);
- const ICP='<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>',ICS='<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
- const pos=()=>dur.slice(0,k).reduce((a,b)=>a+b,0)+t;
- const upd=()=>{const p=pos();q('#vp').style.width=(p/total*100)+'%';q('#vw').style.width=(maxT/total*100)+'%';q('#vbar').setAttribute('aria-valuenow',Math.round(p/total*100));q('#vtm').textContent=fmt(p)+' / '+fmt(total);q('#vpp').innerHTML=playing?ICS:ICP;q('#vpp').setAttribute('aria-label',playing?'إيقاف مؤقت':'تشغيل')};
- const speak=()=>{if(!voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(sc[k].cap);u.lang='ar-SA';const v=arVoice();if(v)u.voice=v;u.rate=.95;speechDone=false;const kk=k;const done=()=>{if(kk===k)speechDone=true};u.onend=done;u.onerror=done;setTimeout(done,dur[k]*2500);speechSynthesis.speak(u)}catch(e){speechDone=true}};
- const draw=()=>{q('#vsc').innerHTML=sceneHTML(i,sc[k]);q('#vcap').textContent=sc[k].cap;speechDone=true;if(playing)speak()};
- const finish=()=>{playing=false;ended=true;stopVid();maxT=total;upd();const ov=q('#vov');ov.hidden=false;ov.querySelector('span').lastChild.textContent='إعادة مشاهدة المقطع';if(!S.watched[i]){S.watched[i]=1;save()}onEnd()};
- const loop=()=>{if(vt)clearInterval(vt);vt=setInterval(()=>{if(!el.isConnected){stopVid();return}if(!playing)return;t+=.25*FAST;if(t>=dur[k]&&speechDone){if(k<sc.length-1){k++;t=0;draw()}else{t=dur[k];finish();return}}if(t>dur[k])t=dur[k];maxT=Math.max(maxT,pos());upd()},250)};
- const play=()=>{if(ended||pos()>=total){k=0;t=0;ended=false}q('#vov').hidden=true;playing=true;draw();loop();upd()};
- const pause=()=>{playing=false;speechDone=true;try{speechSynthesis.cancel()}catch(e){}upd()};
- q('#vov').onclick=play;
- q('#vpp').onclick=()=>playing?pause():play();
- q('#vbar').onclick=e=>{const r=q('#vbar').getBoundingClientRect();const rtl=getComputedStyle(q('#vbar')).direction==='rtl';let f=(rtl?(r.right-e.clientX):(e.clientX-r.left))/r.width;f=Math.min(1,Math.max(0,f));let target=Math.min(f*total,maxT);let a=0;k=0;while(k<sc.length-1&&a+dur[k]<=target){a+=dur[k];k++}t=target-a;ended=false;q('#vov').hidden=true;if(!playing){playing=true;loop()}draw();upd()};
- const vb=q('#vvo');
- const checkVoice=()=>{if(arVoice())vb.hidden=false};
- try{if('speechSynthesis' in window){checkVoice();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',checkVoice)}}catch(e){}
- vb.onclick=()=>{voice=!voice;vb.setAttribute('aria-pressed',voice);if(voice&&playing)speak();else{speechDone=true;try{speechSynthesis.cancel()}catch(e){}}};
- q('#vsc').innerHTML=sceneHTML(i,sc[0]);q('#vcap').textContent='مقطع قصير من '+toAr(sc.length)+' مشاهد، مدته قرابة '+toAr(Math.round(total/60*10)/10>=1?Math.round(total/60):1)+' دقيقة. شاهديه حتى نهايته لفتح نشاط المحطة.';
- upd();
+ let maxT=0,done=!!S.watched[i];
+ el.innerHTML=`<div class="vid"><video id="vv" src="${CLIPF(i)}" controls playsinline preload="metadata" style="display:block;width:100%;border-radius:14px;background:#0b1d22;aspect-ratio:16/9"></video><div class="vcap" id="vcap" aria-live="polite">مقطع تعليمي بصوت الراوية. شاهديه حتى نهايته لفتح نشاط المحطة.</div></div>`;
+ const v=$('#vv',el);
+ const mark=()=>{if(!S.watched[i]){S.watched[i]=1;save()}if(!done){done=true;onEnd()}};
+ v.addEventListener('timeupdate',()=>{if(!v.seeking)maxT=Math.max(maxT,v.currentTime)});
+ v.addEventListener('seeking',()=>{if(!S.watched[i]&&v.currentTime>maxT+1.5)v.currentTime=maxT});
+ v.addEventListener('ended',mark);
 }
 
 /* ---------- dates ---------- */
